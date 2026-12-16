@@ -1,598 +1,575 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101a28">
-  <title>RetryGuard AI | Payment Autopsy</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0c1420;--panel:#131f2e;--panel2:#19283a;--line:#2a3a4d;--text:#eef4fb;--muted:#a4b3c4;--mint:#71e3c0;--blue:#83b7ff;--amber:#f5c56a;--red:#ff9292;--radius:16px;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -20%,#223a50 0,transparent 38%),var(--bg);color:var(--text)}
-    header{padding:28px max(22px,calc((100vw - 1200px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:20px}
-    .brand{display:flex;align-items:center;gap:13px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#7be3c3,#7db5ff);color:#0c1925;display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0;letter-spacing:.02em}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
-    .demo{padding:8px 12px;border:1px solid #755d35;border-radius:999px;color:#ffdfa4;background:#3b3020;font-size:12px;font-weight:700}
-    main{max-width:1200px;margin:30px auto;padding:0 22px 56px}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:24px}.intro h2{margin:0;font-size:clamp(25px,4vw,38px);letter-spacing:-.04em}.intro p{max-width:670px;margin:9px 0 0;color:var(--muted)}
-    .layout{display:grid;grid-template-columns:minmax(265px,340px) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:16px}.card{background:linear-gradient(155deg,#172536,#111c2a);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 12px 30px #0002}.card h3{margin:0 0 15px;font-size:16px}.subhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:13px}.subhead h3{margin:0}
-    label{display:block;color:#bfccda;font-size:12px;font-weight:700;margin:12px 0 6px}input,select{width:100%;background:#0b1521;color:var(--text);border:1px solid #34475c;border-radius:9px;padding:11px 12px;font:inherit;min-height:42px}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-    button,.button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:13px;font-weight:700;color:#10202d;background:var(--mint);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;transition:filter .15s,transform .15s}button:hover,.button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}.secondary{background:#24364a;color:var(--text);border:1px solid #40556d}.warn{background:#4c3b20;color:#ffe0a5;border:1px solid #87683a}.danger{background:#48292d;color:#ffd7d7;border:1px solid #774249}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.toolbar{display:flex;gap:8px;align-items:center}.toolbar select{min-width:180px}
-    .muted{color:var(--muted)}.small{font-size:12px}.status{min-height:22px;margin-top:12px;color:var(--muted);font-size:13px}.status.error{color:var(--red)}.status.success{color:var(--mint)}
-    .order-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}.metric{padding:10px;background:#0c1723;border:1px solid #26384a;border-radius:10px}.metric span{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;margin-top:3px;font-size:13px;overflow-wrap:anywhere}
-    .timeline{display:grid;gap:0;margin:10px 0 0}.timeline-item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:11px;position:relative;padding-bottom:17px}.timeline-item:not(:last-child):before{content:"";position:absolute;left:7px;top:18px;bottom:-1px;width:1px;background:#3b526a}.dot{width:15px;height:15px;border-radius:50%;margin-top:3px;background:var(--blue);border:3px solid #263d54}.timeline-item h4{margin:0;font-size:13px}.timeline-item p{margin:3px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-    .investigation{margin-top:14px;padding:15px;border:1px solid #354b60;background:#0e1925;border-radius:12px}.decision{font-size:13px;font-weight:800;letter-spacing:.07em}.decision.RETRY_ELIGIBLE{color:var(--mint)}.decision.WAIT{color:var(--amber)}.decision.RECONCILE{color:var(--red)}.finding{margin-top:10px;border:1px solid #34465a;border-radius:11px;padding:13px;background:#142232}.finding-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.finding h4{margin:0;font-size:14px}.finding p{margin:8px 0;color:#cad5e0;font-size:13px}.tag{font-size:10px;letter-spacing:.06em;font-weight:800;padding:4px 7px;border-radius:999px;background:#263a4d;color:#d7e8f9;white-space:nowrap}.tag.HIGH{background:#4a292c;color:#ffc6c6}.tag.MEDIUM{background:#4a3a22;color:#ffe0a1}.tag.LOW,.tag.INFO{background:#1f443c;color:#a9f0d8}.recommend{border-left:2px solid var(--mint);padding-left:9px;color:#c0f0e2!important}.refs{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.ref{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1520;border:1px solid #314256;border-radius:6px;padding:4px 6px;color:#c6d8e9}
-    .empty{padding:24px;text-align:center;border:1px dashed #405168;border-radius:11px;color:var(--muted);font-size:13px}.history{display:grid;gap:8px;margin-top:10px}.history-row{padding:10px;background:#101c29;border-radius:9px;font-size:12px}.history-row strong{color:var(--blue)}.explanation{padding:13px;border:1px solid #34495e;border-radius:10px;margin-top:12px;background:#0d1824;white-space:pre-wrap}.hidden{display:none!important}
-    footer{max-width:1200px;margin:auto;padding:0 22px 25px;color:#8fa0b2;font-size:11px}
-    @media(max-width:840px){.layout{grid-template-columns:1fr}.intro{display:block}.demo{display:inline-block;margin-top:15px}}
-    @media(max-width:500px){header{padding:18px 16px;align-items:flex-start}.demo{font-size:10px;padding:7px 9px}main{padding:0 14px 38px;margin-top:22px}.card{padding:16px}.toolbar{align-items:stretch;flex-direction:column}.toolbar select{min-width:0}.order-meta{grid-template-columns:1fr 1fr}.finding-top{align-items:flex-start;flex-direction:column}}
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0f1a">
+  <meta name="description" content="RetryGuard AI - Intelligent Payment Recovery & Investigation Platform. Analyze payment failures, run AI-powered diagnostics, and get actionable recommendations.">
+  <meta name="keywords" content="payment recovery, payment investigation, AI, PayPal, fintech">
+  <meta name="author" content="RetryGuard AI Team">
+  
+  <title>RetryGuard AI | Payment Autopsy Console</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2322d3ee' rx='20' width='100' height='100'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%230a0f1a' font-family='system-ui' font-weight='bold'>R</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/features.css">
 </head>
 <body>
-<header>
-  <div class="brand"><div class="mark" aria-hidden="true">R</div><div><h1>RetryGuard AI</h1><p>Payment Autopsy Console</p></div></div>
-  <div class="demo">PAYPAL SANDBOX · DEMO ONLY</div>
-</header>
-<main>
-  <section class="intro">
-    <div><h2>Understand the payment story.</h2><p>Reconstruct order activity, inspect verified evidence, and review a conservative investigation. Recommendations are informational; no payment action happens automatically.</p></div>
-  </section>
-  <div class="layout">
-    <aside class="stack">
-      <section class="card">
-        <h3>Create merchant order</h3>
-        <form id="order-form">
-          <label for="reference">Merchant reference</label><input id="reference" name="merchantOrderReference" maxlength="100" required placeholder="demo-order-001">
-          <label for="amount">Amount</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="25.00">
-          <label for="currency">Currency</label><input id="currency" name="currency" maxlength="3" pattern="[A-Z]{3}" value="USD" required>
-          <div class="actions"><button id="create-order" type="submit">Create order</button></div>
-          <div id="create-status" class="status" role="status"></div>
-        </form>
-      </section>
-      <section class="card">
-        <div class="subhead"><h3>Orders</h3><button id="refresh-orders" class="secondary" type="button">Refresh</button></div>
-        <label for="order-select">Recent orders (up to 50)</label><select id="order-select"><option value="">Loading orders…</option></select>
-        <div id="order-summary" class="empty" style="margin-top:12px">Select an order to inspect its payment activity.</div>
-      </section>
-      <section class="card">
-        <h3>Payment attempt</h3>
-        <p class="muted small">Creates a local tracking record only. This does not charge a buyer.</p>
-        <label for="provider">Provider</label><select id="provider"><option value="PAYPAL_SANDBOX">PAYPAL_SANDBOX</option></select>
-        <label for="attempt-select">Attempt for Sandbox actions</label><select id="attempt-select"><option value="">No attempts loaded</option></select>
-        <div class="actions"><button id="create-attempt" type="button">Create attempt</button></div>
-        <div id="attempt-status" class="status" role="status"></div>
-      </section>
-    </aside>
-    <section class="stack">
-      <section class="card">
-        <div class="subhead"><h3>Payment timeline</h3><span id="timeline-label" class="muted small">No order selected</span></div>
-        <div id="timeline" class="empty">Choose an order to load its real timeline.</div>
-      </section>
-      <section class="card">
-        <div class="subhead"><h3>Explicit PayPal Sandbox actions</h3><span class="tag">NO AUTOMATIC CAPTURE</span></div>
-        <p class="muted small">Create an approval link or capture an existing Sandbox order only when you explicitly choose the corresponding action. Capture is confirmed before the request is sent.</p>
-        <div class="actions">
-          <button id="paypal-order" class="warn" type="button">Create Sandbox order</button>
-          <button id="paypal-capture" class="danger" type="button">Capture Sandbox payment</button>
+  <!-- Background Effects -->
+  <div class="bg-pattern"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="header-left">
+        <a href="/" class="brand">
+          <div class="brand-logo">R</div>
+          <div class="brand-text">
+            <span class="brand-name">RetryGuard AI</span>
+            <span class="brand-tagline">Payment Autopsy Console</span>
+          </div>
+        </a>
+      </div>
+      <div class="header-right">
+        <div class="header-badges">
+          <span class="badge badge-warning">
+            <span class="badge-dot"></span>
+            PayPal Sandbox
+          </span>
+          <span class="badge badge-info">
+            <span class="badge-dot"></span>
+            AI Powered
+          </span>
         </div>
-        <div id="paypal-status" class="status" role="status"></div>
-        <div id="approval-link" class="hidden" style="margin-top:10px"></div>
-      </section>
-      <section class="card">
-        <div class="subhead"><h3>Payment autopsy</h3><button id="run-investigation" type="button">Run investigation</button></div>
-        <p class="muted small">The deterministic rules decide. Findings cite persisted evidence and never execute a payment action.</p>
-        <label for="investigation-select">Previous investigations</label><select id="investigation-select"><option value="">No investigations loaded</option></select>
-        <div id="investigation-result" class="empty" style="margin-top:12px">Run an investigation or select a previous run.</div>
-        <div class="actions"><button id="explain" class="secondary" type="button" disabled>Explain decision</button></div>
-        <div id="explanation" class="hidden explanation" aria-live="polite"></div>
-      </section>
-      <section class="card">
-        <div class="subhead"><h3>Investigation history</h3><span id="history-label" class="muted small"></span></div>
-        <div id="history" class="empty">Select an investigation to view its audit history.</div>
-      </section>
-      <section class="card">
-        <div class="subhead"><h3>Agentic AI Workflow</h3></div>
-        <div class="muted small">Run the Groq agentic workflow for the selected order. The agent uses read-only diagnostic tools and makes advisory recommendations only.</div>
-        <div id="workflow-order-select" class="empty" style="margin-top:10px">Select an order to start a workflow</div>
-        <div class="actions" style="margin-top:10px"><button id="start-workflow" class="mint" type="button" disabled>Start Agent Workflow</button></div>
-        <div id="workflow-status" class="status muted" style="margin:12px 0;"></div>
-        <div id="workflow-details" class="empty" style="margin-top:12px; display:none"></div>
-        <button id="refresh-workflow" class="secondary" type="button" style="margin-top:10px; display:none">Refresh Workflow</button>
-      </section>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Hero Section -->
+    <section class="hero">
+      <h2 class="hero-title">Understand the Payment Story</h2>
+      <p class="hero-subtitle">
+        Reconstruct order activity, inspect verified evidence, and review conservative investigations. 
+        No payment action happens automatically — recommendations are informational only.
+      </p>
     </section>
-  </div>
-</main>
-<footer>Demo interface only. Basic authentication and webhook signature verification are configured; run behind trusted infrastructure. Sandbox credentials remain server-side and are never sent to this page.</footer>
-<script>
-  (() => {
-    "use strict";
-    const $ = (id) => document.getElementById(id);
-    const state = {
-      orderId: "", attemptId: "", investigationId: "", orders: [],
-      workflowId: "", workflowStatus: "", workflowStepCount: 0,
-      workflowResult: "", workflowSteps: [], workflowRecommendation: ""
-    };
-    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&", "<": "<", ">": ">", '"': "&quot;", "'": "&apos;"
-    }[char]));
-    const getCsrfToken = () => {
-      const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
-      return match ? decodeURIComponent(match[1]) : null;
-    };
-    const message = (id, text, kind = "") => {
-      const node = $(id); node.textContent = text; node.className = `status ${kind}`.trim();
-    };
-    async function api(path, options = {}) {
-      const mutating = options.method && ["POST", "PUT", "PATCH", "DELETE"].includes(options.method.toUpperCase());
-      const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
-      if (mutating) {
-        const token = getCsrfToken();
-        if (token) headers["X-XSRF-TOKEN"] = token;
-      }
-      const response = await fetch(path, {
-        ...options,
-        headers: headers
-      });
-      const text = await response.text();
-      let body = null;
-      if (text) { try { body = JSON.parse(text); } catch { body = text; } }
-      if (!response.ok) {
-        const detail = body && typeof body === "object" ? (body.detail || body.title) : body;
-        throw new Error(detail || `Request failed (${response.status}).`);
-      }
-      return body;
-    }
-    const time = (value) => value ? new Date(value).toLocaleString() : "Time unavailable";
-    const idShort = (id) => id ? `${id.slice(0, 8)}…` : "unknown";
 
-    async function loadOrders(preferredId = state.orderId) {
-      const select = $("order-select");
-      select.innerHTML = '<option value="">Loading…</option>';
-      const orders = await api("/api/orders");
-      state.orders = Array.isArray(orders) ? orders : [];
-      select.innerHTML = '<option value="">Select an order…</option>' + state.orders.map((order) =>
-        `<option value="${escapeHtml(order.id)}">${escapeHtml(order.merchantOrderReference)} · ${escapeHtml(order.amount)} ${escapeHtml(order.currency)} · ${escapeHtml(order.orderStatus)}</option>`
-      ).join("");
-      if (!state.orders.length) {
-        $("order-summary").className = "empty"; $("order-summary").textContent = "No orders yet. Create a merchant order to begin.";
-        state.orderId = ""; return;
-      }
-      const selected = state.orders.some((order) => order.id === preferredId) ? preferredId : state.orders[0].id;
-      select.value = selected; await selectOrder(selected);
-    }
-    async function selectOrder(orderId) {
-      state.orderId = orderId || ""; state.attemptId = ""; state.investigationId = "";
-      state.workflowId = ""; state.workflowStatus = ""; state.workflowStepCount = 0;
-      state.workflowResult = ""; state.workflowSteps = []; state.workflowRecommendation = "";
-      $("workflow-status").className = "status muted";
-      $("workflow-status").textContent = orderId ? "Loading workflow history…" : "";
-      $("workflow-details").style.display = "none";
-      $("workflow-details").innerHTML = "";
-      $("start-workflow").disabled = !orderId;
-      $("refresh-workflow").style.display = "none";
-      $("explain").disabled = true; $("explanation").classList.add("hidden");
-      $("investigation-result").className = "empty";
-      $("history").className = "empty"; $("history").textContent = "Select an investigation to view its audit history.";
-      if (!orderId) {
-        $("start-workflow").disabled = true;
-        $("refresh-workflow").style.display = "none";
-        $("workflow-order-select").className = "empty";
-        $("workflow-order-select").textContent = "Select an order to start a workflow";
-        return;
-      }
-      const order = state.orders.find((item) => item.id === orderId);
-      if (order) {
-        $("order-summary").className = "order-meta";
-        $("order-summary").innerHTML = [
-          ["Status", order.orderStatus], ["Amount", `${order.amount} ${order.currency}`], ["Reference", order.merchantOrderReference]
-        ].map(([label, value]) => `<div class="metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
-      }
-      await Promise.all([loadTimeline(), loadInvestigations()]);
-      $("start-workflow").disabled = !state.orderId;
-      $("refresh-workflow").style.display = "none";
-      await loadWorkflowHistory();
-    }
-    async function loadTimeline() {
-      $("timeline").className = "empty"; $("timeline").textContent = "Loading timeline…";
-      $("timeline-label").textContent = "Loading…";
-      try {
-        const timeline = await api(`/api/orders/${encodeURIComponent(state.orderId)}/timeline`);
-        const entries = timeline.entries || [];
-        const attempts = entries.filter((entry) => entry.entryType === "PAYMENT_ATTEMPT_CREATED");
-        const attemptSelect = $("attempt-select");
-        attemptSelect.innerHTML = attempts.length
-          ? attempts.map((entry) => `<option value="${escapeHtml(entry.id)}">${escapeHtml(idShort(entry.id))} · ${escapeHtml(entry.provider)} · ${escapeHtml(entry.currentStatus)}</option>`).join("")
-          : '<option value="">No attempts loaded</option>';
-        state.attemptId = attempts.some((entry) => entry.id === state.attemptId)
-          ? state.attemptId : (attempts[0]?.id || "");
-        attemptSelect.value = state.attemptId;
-        $("timeline-label").textContent = `${timeline.currentOrderStatus} · ${entries.length} entries`;
-        if (!entries.length) { $("timeline").className = "empty"; $("timeline").textContent = "No payment activity recorded."; return; }
-        $("timeline").className = "timeline";
-        $("timeline").innerHTML = entries.map((entry) => {
-          const details = [
-            entry.provider, entry.currentStatus, entry.eventType,
-            entry.sourceType, entry.verificationStatus && `verification: ${entry.verificationStatus}`,
-            entry.processingStatus && `processing: ${entry.processingStatus}`,
-            entry.amount != null && `${entry.amount} ${entry.currency}`,
-            entry.providerEventId && `event ${entry.providerEventId}`
-          ].filter(Boolean).join(" · ");
-          return `<div class="timeline-item"><span class="dot"></span><div><h4>${escapeHtml(entry.entryType.replaceAll("_", " "))}</h4><p>${escapeHtml(time(entry.occurredAt))}${details ? ` · ${escapeHtml(details)}` : ""}</p><p class="small">Record ${escapeHtml(idShort(entry.id))}</p></div></div>`;
-        }).join("");
-      } catch (error) { $("timeline").className = "empty"; $("timeline").textContent = error.message; $("timeline-label").textContent = "Unavailable"; }
-    }
-    async function loadInvestigations(preferredId = "") {
-      const select = $("investigation-select");
-      select.innerHTML = '<option value="">Loading…</option>';
-      try {
-        const list = await api(`/api/orders/${encodeURIComponent(state.orderId)}/investigations`);
-        select.innerHTML = '<option value="">Select a previous investigation…</option>' + list.map((item) =>
-          `<option value="${escapeHtml(item.id)}">${escapeHtml(time(item.createdAt))} · ${escapeHtml(item.decision)} · ${escapeHtml(item.reason)}</option>`
-        ).join("");
-        if (!list.length) {
-          $("investigation-result").className = "empty"; $("investigation-result").textContent = "No investigations have been run for this order.";
-          return;
-        }
-        const id = list.some((item) => item.id === preferredId) ? preferredId : list[0].id;
-        select.value = id; await selectInvestigation(id);
-      } catch (error) { select.innerHTML = '<option value="">Could not load investigations</option>'; $("investigation-result").textContent = error.message; }
-    }
-    async function selectInvestigation(id) {
-      state.investigationId = id || "";
-      $("explain").disabled = !id; $("explanation").classList.add("hidden");
-      if (!id) return;
-      try {
-        const [investigation, history] = await Promise.all([
-          api(`/api/investigations/${encodeURIComponent(id)}`),
-          api(`/api/investigations/${encodeURIComponent(id)}/history`)
-        ]);
-        renderInvestigation(investigation); renderHistory(history);
-      } catch (error) { $("investigation-result").className = "empty"; $("investigation-result").textContent = error.message; }
-    }
-    function renderInvestigation(item) {
-      const findings = item.findings || [];
-      const findingHtml = findings.length ? findings.map((finding) => {
-        const refs = (finding.evidence || []).map((ref) => `<span class="ref">${escapeHtml(ref.type)} · ${escapeHtml(idShort(ref.id))}</span>`).join("");
-        return `<article class="finding"><div class="finding-top"><h4>${escapeHtml(finding.title)}</h4><span class="tag ${escapeHtml(finding.severity)}">${escapeHtml(finding.severity)}</span></div><p>${escapeHtml(finding.description)}</p><div class="small muted">${escapeHtml(finding.code)} · ${escapeHtml(finding.rootCauseCategory)} · root cause uncertain: ${finding.rootCauseUncertain ? "yes" : "no"}</div><div class="refs">${refs || '<span class="muted small">No linked evidence reference</span>'}</div><p class="recommend"><strong>Operator review:</strong> ${escapeHtml(finding.recommendedAction)}</p></article>`;
-      }).join("") : '<div class="empty">No finding category is supported by the recorded evidence.</div>';
-      $("investigation-result").className = "investigation";
-      $("investigation-result").innerHTML = `<div class="decision ${escapeHtml(item.decision)}">${escapeHtml(item.decision.replaceAll("_", " "))}</div><p><strong>${escapeHtml(item.reason)}</strong><br>${escapeHtml(item.explanation)}</p><div class="small muted">Rules ${escapeHtml(item.rulesVersion)} · ${escapeHtml(time(item.createdAt))}</div><h4 style="margin:15px 0 7px">Evidence-based findings</h4>${findingHtml}`;
-    }
-    function renderHistory(items) {
-      $("history-label").textContent = `${items.length} audit ${items.length === 1 ? "entry" : "entries"}`;
-      if (!items.length) { $("history").className = "empty"; $("history").textContent = "No history entries."; return; }
-      $("history").className = "history";
-      $("history").innerHTML = items.map((entry) => `<div class="history-row"><strong>${escapeHtml(entry.action)}</strong> · ${escapeHtml(entry.previousDecision || "—")} → ${escapeHtml(entry.newDecision || "—")}<br><span class="muted">${escapeHtml(entry.reason)} · ${escapeHtml(time(entry.createdAt))}</span></div>`).join("");
-    }
-    const orderForm = $("order-form");
-    orderForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-
-      // Save the form element before awaiting the API request.
-      // event.currentTarget can be null after an asynchronous operation.
-      const formElement = event.currentTarget;
-      const form = new FormData(formElement);
-      const payload = Object.fromEntries(form.entries());
-      payload.amount = Number(payload.amount);
-      payload.currency = payload.currency.trim().toUpperCase();
-
-      const createButton = $("create-order");
-      createButton.disabled = true;
-      message("create-status", "Creating order…");
-
-      try {
-        const order = await api("/api/orders", {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-
-        message(
-          "create-status",
-          `Order created: ${order.merchantOrderReference}`,
-          "success"
-        );
-
-        formElement.reset();
-        $("currency").value = "USD";
-        await loadOrders(order.id);
-      } catch (error) {
-        message("create-status", error.message, "error");
-      } finally {
-        createButton.disabled = false;
-      }
-    });
-    $("refresh-orders").addEventListener("click", () => loadOrders().catch((error) => {
-      $("order-summary").className = "empty"; $("order-summary").textContent = error.message;
-    }));
-    $("order-select").addEventListener("change", (event) => selectOrder(event.target.value));
-    $("attempt-select").addEventListener("change", (event) => { state.attemptId = event.target.value; });
-    $("create-attempt").addEventListener("click", async () => {
-      if (!state.orderId) { message("attempt-status", "Select an order first.", "error"); return; }
-      const button = $("create-attempt"); button.disabled = true; message("attempt-status", "Creating local attempt…");
-      try {
-        const attempt = await api(`/api/orders/${encodeURIComponent(state.orderId)}/payment-attempts`, {
-          method: "POST", body: JSON.stringify({ provider: $("provider").value })
-        });
-        state.attemptId = attempt.id;
-        message("attempt-status", `Attempt ${idShort(attempt.id)} created (${attempt.paymentStatus}). No charge was made.`, "success");
-        await loadTimeline();
-      } catch (error) { message("attempt-status", error.message, "error"); }
-      finally { button.disabled = false; }
-    });
-    $("paypal-order").addEventListener("click", async () => {
-      if (!state.attemptId) { message("paypal-status", "Create or select an order with a payment attempt first.", "error"); return; }
-      const button = $("paypal-order"); button.disabled = true; $("approval-link").classList.add("hidden");
-      message("paypal-status", "Requesting PayPal Sandbox order…");
-      try {
-        const result = await api(`/api/payment-attempts/${encodeURIComponent(state.attemptId)}/paypal/order`, { method: "POST" });
-        message("paypal-status", `Sandbox order created (${result.providerStatus}). Open the approval link to continue in PayPal.`, "success");
-        if (result.approvalUrl) {
-          const approval = new URL(result.approvalUrl);
-          if (approval.protocol === "https:" && approval.hostname === "www.sandbox.paypal.com") {
-            $("approval-link").innerHTML = `<a class="button secondary" href="${escapeHtml(approval.href)}" target="_blank" rel="noopener noreferrer">Open PayPal approval</a>`;
-            $("approval-link").classList.remove("hidden");
-          }
-        }
-        await loadTimeline();
-      } catch (error) { message("paypal-status", error.message, "error"); }
-      finally { button.disabled = false; }
-    });
-    $("paypal-capture").addEventListener("click", async () => {
-      if (!state.attemptId) { message("paypal-status", "Create or select a payment attempt first.", "error"); return; }
-      if (!window.confirm("Send an explicit capture request for this PayPal Sandbox payment?")) return;
-      const button = $("paypal-capture"); button.disabled = true; message("paypal-status", "Sending explicit Sandbox capture request…");
-      try {
-        const result = await api(`/api/payment-attempts/${encodeURIComponent(state.attemptId)}/paypal/capture`, { method: "POST" });
-        message("paypal-status", `Capture response: ${result.providerStatus} · local status: ${result.paymentStatus}.`, "success");
-        await loadTimeline();
-      } catch (error) { message("paypal-status", error.message, "error"); }
-      finally { button.disabled = false; }
-    });
-    $("run-investigation").addEventListener("click", async () => {
-      if (!state.orderId) { $("investigation-result").className = "empty"; $("investigation-result").textContent = "Select an order first."; return; }
-      const button = $("run-investigation"); button.disabled = true; $("investigation-result").className = "empty"; $("investigation-result").textContent = "Evaluating persisted payment evidence…";
-      try {
-        const result = await api(`/api/orders/${encodeURIComponent(state.orderId)}/investigations`, { method: "POST" });
-        await loadInvestigations(result.id);
-      } catch (error) { $("investigation-result").textContent = error.message; }
-      finally { button.disabled = false; }
-    });
-    $("investigation-select").addEventListener("change", (event) => selectInvestigation(event.target.value));
-    $("explain").addEventListener("click", async () => {
-      if (!state.investigationId) return;
-      const button = $("explain"); button.disabled = true; message("paypal-status", "");
-      const box = $("explanation"); box.classList.remove("hidden"); box.textContent = "Requesting explanation…";
-      try {
-        const result = await api(`/api/investigations/${encodeURIComponent(state.investigationId)}/explanation`, { method: "POST" });
-        box.textContent = `Deterministic explanation · decision remains ${result.decision}\n\n${result.explanation}`;
-      } catch (error) { box.textContent = `Explanation unavailable: ${error.message}`; }
-      finally { button.disabled = false; }
-    });
-
-    // Agentic AI Workflow handlers
-    const WORKFLOW_ERROR_STATUSES = new Set([
-      "ERROR", "PROVIDER_ERROR", "PROVIDER_UNAVAILABLE", "NOT_CONFIGURED",
-      "BUDGET_EXCEEDED", "INVALID_TOOL", "TOOL_ERROR", "INVALID_RESPONSE", "FAILED"
-    ]);
-
-    // SKIPPED workflows (AGENT_DISABLED, GROQ_NOT_CONFIGURED, ORDER_ALREADY_PAID,
-    // WORKFLOW_ALREADY_RUNNING) are advisory notices, not hard errors; they are
-    // shown with a neutral/warning style via the summary text.
-    const WORKFLOW_NOTICE_STATUSES = new Set(["SKIPPED"]);
-
-    function workflowStatusLabel(status) {
-      return String(status || "UNKNOWN").replaceAll("_", " ");
-    }
-
-    function renderWorkflowSteps(steps) {
-      if (!Array.isArray(steps) || !steps.length) {
-        return '<p class="muted small">No workflow steps were returned.</p>';
-      }
-
-      return `<h4 style="margin:15px 0 7px">Execution steps</h4>
-        <div class="history">${steps.map((step, index) => {
-          const name = escapeHtml(step.stepName || step.name || step.stepType || `Step ${index + 1}`);
-          const type = escapeHtml(step.stepType || "STEP");
-          const summary = escapeHtml(step.outputSummary || step.inputSummary || "");
-          return `<div class="history-row">
-            <strong>${index + 1}. ${name}</strong>
-            <span class="tag">${type}</span>
-            ${summary ? `<p class="muted small" style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${summary}</p>` : ""}
-          </div>`;
-        }).join("")}</div>`;
-    }
-
-    function applyWorkflow(workflow) {
-      if (!workflow || typeof workflow !== "object") {
-        throw new Error("The workflow endpoint returned an empty response.");
-      }
-
-      state.workflowId = workflow.id || state.workflowId;
-      state.workflowStatus = workflow.status || "UNKNOWN";
-      state.workflowSteps = Array.isArray(workflow.steps) ? workflow.steps : [];
-      state.workflowStepCount = state.workflowSteps.length;
-      state.workflowResult = workflow.summary || "";
-      // Prefer the actual RECOMMENDATION step, not the tool-call name
-      // "final_recommendation", which only identifies the tool that was invoked.
-      const recommendationStep = state.workflowSteps.find(
-        (step) => step.stepType === "RECOMMENDATION"
-      );
-      state.workflowRecommendation =
-        recommendationStep?.stepName ||
-        workflow.recommendation ||
-        workflow.summary ||
-        "";
-
-      updateWorkflowUI();
-    }
-
-    async function startAgentWorkflow() {
-      if (!state.orderId) {
-        message("workflow-status", "Select an order first.", "error");
-        return;
-      }
-
-      const button = $("start-workflow");
-      button.disabled = true;
-      message("workflow-status", "Starting agent workflow…");
-      $("refresh-workflow").style.display = "none";
-
-      try {
-        const result = await api(
-          `/api/agent/workflows/orders/${encodeURIComponent(state.orderId)}`,
-          { method: "POST" }
-        );
-
-        applyWorkflow(result);
-        $("refresh-workflow").style.display = "inline-block";
-
-        if (state.workflowStatus === "RUNNING") {
-          pollWorkflowStatus();
-        }
-      } catch (error) {
-        message("workflow-status", error.message, "error");
-        button.disabled = false;
-      }
-    }
-
-    async function pollWorkflowStatus() {
-      if (!state.workflowId) return;
-
-      try {
-        const workflow = await api(`/api/agent/workflows/${encodeURIComponent(state.workflowId)}`);
-        applyWorkflow(workflow);
-
-        if (state.workflowStatus === "RUNNING") {
-          setTimeout(pollWorkflowStatus, 3000);
-        }
-      } catch (error) {
-        message("workflow-status", `Could not refresh workflow: ${error.message}`, "error");
-        $("refresh-workflow").style.display = "inline-block";
-      }
-    }
-
-    async function refreshWorkflow() {
-      if (!state.workflowId) {
-        await loadWorkflowHistory();
-        return;
-      }
-
-      const button = $("refresh-workflow");
-      button.disabled = true;
-      try {
-        const workflow = await api(`/api/agent/workflows/${encodeURIComponent(state.workflowId)}`);
-        applyWorkflow(workflow);
-      } catch (error) {
-        message("workflow-status", `Could not refresh workflow: ${error.message}`, "error");
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    function updateWorkflowUI() {
-      const statusNode = $("workflow-status");
-      const detailsNode = $("workflow-details");
-      const startButton = $("start-workflow");
-      const refreshButton = $("refresh-workflow");
-      const status = state.workflowStatus || "UNKNOWN";
-      const isRunning = status === "RUNNING";
-      const isError = WORKFLOW_ERROR_STATUSES.has(status);
-      const isNotice = WORKFLOW_NOTICE_STATUSES.has(status);
-
-      statusNode.className = `status ${isError ? "error" : (isRunning || isNotice ? "muted" : "success")}`;
-      statusNode.textContent = isRunning
-        ? `Running… (${idShort(state.workflowId)})`
-        : `${workflowStatusLabel(status)} · Workflow ${idShort(state.workflowId)}`;
-
-      detailsNode.style.display = "block";
-      detailsNode.className = "investigation";
-
-      const resultText = state.workflowResult || "No summary was returned.";
-      const recommendationText = state.workflowRecommendation || "No recommendation was returned.";
-
-      detailsNode.innerHTML = `
-        <div class="finding-top">
-          <h4>Agent workflow result</h4>
-          <span class="tag ${isError ? "HIGH" : (isRunning || isNotice ? "MEDIUM" : "LOW")}">${escapeHtml(workflowStatusLabel(status))}</span>
+    <!-- Quick Start Guide -->
+    <section class="quick-start" id="quick-start">
+      <div class="quick-start-header">
+        <div class="quick-start-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Quick Start Guide — Follow These 6 Steps
         </div>
-        <p><strong>Workflow ID:</strong> <span class="small">${escapeHtml(state.workflowId || "Unavailable")}</span></p>
-        <p><strong>Steps executed:</strong> ${state.workflowStepCount}</p>
-        <p><strong>Summary:</strong> ${escapeHtml(resultText)}</p>
-        <p class="recommend"><strong>Recommendation:</strong> ${escapeHtml(recommendationText)}</p>
-        ${renderWorkflowSteps(state.workflowSteps)}
-        <p class="muted small">Advisory only. The agent uses read-only diagnostic tools and does not execute payment actions.</p>
-      `;
+        <button class="btn btn-secondary btn-sm" id="toggle-guide">Hide Guide</button>
+      </div>
+      
+      <div class="steps-flow" id="steps-flow">
+        <div class="step-card" data-tab="orders" data-step="1">
+          <div class="step-number">1</div>
+          <h4>Create Order</h4>
+          <p>Start by creating a merchant order with reference, amount & currency</p>
+          <span class="step-arrow">→</span>
+        </div>
+        <div class="step-card" data-tab="orders" data-step="2">
+          <div class="step-number">2</div>
+          <h4>Create Payment Attempt</h4>
+          <p>Add a payment attempt to track the payment process</p>
+          <span class="step-arrow">→</span>
+        </div>
+        <div class="step-card" data-tab="paypal" data-step="3">
+          <div class="step-number">3</div>
+          <h4>PayPal Sandbox Order</h4>
+          <p>Create a PayPal order and get approval link</p>
+          <span class="step-arrow">→</span>
+        </div>
+        <div class="step-card" data-tab="paypal" data-step="4">
+          <div class="step-number">4</div>
+          <h4>Approve & Capture</h4>
+          <p>Approve in PayPal, then capture the payment</p>
+          <span class="step-arrow">→</span>
+        </div>
+        <div class="step-card" data-tab="investigation" data-step="5">
+          <div class="step-number">5</div>
+          <h4>Run Investigation</h4>
+          <p>Analyze the payment with deterministic rules</p>
+          <span class="step-arrow">→</span>
+        </div>
+        <div class="step-card" data-tab="workflow" data-step="6">
+          <div class="step-number">6</div>
+          <h4>AI Workflow</h4>
+          <p>Get AI-powered insights and recommendations</p>
+        </div>
+      </div>
+    </section>
 
-      // Allow re-running whenever the previous workflow is in a terminal state
-      // (COMPLETED, SKIPPED, ERROR, RECONCILED, WAITING_FOR_WEBHOOK, etc.).
-      // Only block while RUNNING.
-      startButton.disabled = !state.orderId || isRunning;
-      refreshButton.style.display = state.workflowId ? "inline-block" : "none";
-    }
+    <!-- Test Instructions -->
+    <section class="test-instructions" id="test-instructions">
+      <div class="test-instructions-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        How to Test the Application
+      </div>
+      <div class="test-list">
+        <div class="test-item">
+          <span class="test-number">1</span>
+          <div class="test-content">
+            <strong>Start the Backend:</strong> Run <code>.\mvnw.cmd spring-boot:run</code> in the project directory. Wait for "Started RetryGuardAiApplication".
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">2</span>
+          <div class="test-content">
+            <strong>Open Dashboard:</strong> Navigate to <code>http://localhost:8080</code> in your browser. Login with configured credentials if prompted.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">3</span>
+          <div class="test-content">
+            <strong>Create Test Order:</strong> In Step 1, enter a reference like "test-order-001", amount "25.00", currency "USD" and click Create Order.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">4</span>
+          <div class="test-content">
+            <strong>Create Payment Attempt:</strong> With the order selected, click "Create Attempt" to create a PayPal Sandbox payment attempt.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">5</span>
+          <div class="test-content">
+            <strong>PayPal Flow:</strong> Go to Step 3, click "Create Sandbox Order", then click the approval link to complete payment in PayPal Sandbox.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">6</span>
+          <div class="test-content">
+            <strong>Capture Payment:</strong> After PayPal approval, click "Capture Sandbox Payment" to complete the transaction.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">7</span>
+          <div class="test-content">
+            <strong>Run Investigation:</strong> Go to Step 5 and click "Run Investigation" to analyze the payment evidence.
+          </div>
+        </div>
+        <div class="test-item">
+          <span class="test-number">8</span>
+          <div class="test-content">
+            <strong>AI Analysis:</strong> Go to Step 6 and click "Start Agent Workflow" to get AI-powered recommendations.
+          </div>
+        </div>
+      </div>
+    </section>
 
-    async function loadWorkflowHistory() {
-      if (!state.orderId) return;
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist" aria-label="Main navigation">
+      <button class="nav-tab active" role="tab" aria-selected="true" data-tab="orders">
+        <span class="step-badge">1-2</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        Orders & Attempts
+      </button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="timeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        Timeline
+      </button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="paypal">
+        <span class="step-badge">3-4</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+          <line x1="1" y1="10" x2="23" y2="10"></line>
+        </svg>
+        PayPal Actions
+      </button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="investigation">
+        <span class="step-badge">5</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        Investigation
+      </button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="workflow">
+        <span class="step-badge">6</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 1v6m0 6v6"></path>
+          <path d="m21 12-6 0m-6 0-6 0"></path>
+        </svg>
+        AI Workflow
+      </button>
+    </nav>
 
-      const orderLabel = $("workflow-order-select");
-      orderLabel.className = "empty";
-      orderLabel.textContent = "Loading workflow history…";
+    <!-- Tab 1-2: Orders & Attempts -->
+    <div id="tab-orders" class="tab-panel active" role="tabpanel">
+      <div class="grid grid-auto-fit-lg">
+        <!-- Create Order Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Create Merchant Order
+            </h3>
+            <span class="step-badge">1</span>
+          </div>
+          <p class="card-description">Start here! Create a new merchant order to begin tracking a payment.</p>
+          
+          <form id="order-form">
+            <div class="form-group">
+              <label class="form-label" for="reference">Merchant Reference</label>
+              <input class="form-input" type="text" id="reference" name="merchantOrderReference" maxlength="100" required placeholder="e.g., order-2024-001">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="amount">Amount</label>
+                <input class="form-input" type="number" id="amount" name="amount" min="0.01" step="0.01" required placeholder="25.00">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="currency">Currency</label>
+                <input class="form-input" type="text" id="currency" name="currency" maxlength="3" pattern="[A-Z]{3}" value="USD" required>
+              </div>
+            </div>
+            <div class="btn-group">
+              <button type="submit" id="create-order" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Create Order
+              </button>
+            </div>
+          </form>
+          <div id="create-status" class="alert hidden" role="status"></div>
+        </div>
 
-      try {
-        const response = await api(
-          `/api/agent/workflows?orderId=${encodeURIComponent(state.orderId)}`
-        );
+        <!-- Orders List Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              Your Orders
+            </h3>
+            <button type="button" id="refresh-orders" class="btn btn-secondary btn-sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              Refresh
+            </button>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="order-select">Select an Order to Continue</label>
+            <select class="form-select" id="order-select">
+              <option value="">Loading orders...</option>
+            </select>
+          </div>
+          
+          <div id="order-summary" class="order-panel empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <p>Select an order to view details</p>
+          </div>
+        </div>
 
-        const workflows = Array.isArray(response)
-          ? response
-          : (Array.isArray(response?.content) ? response.content
-            : (Array.isArray(response?.items) ? response.items : []));
+        <!-- Payment Attempt Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+              Payment Attempt
+            </h3>
+            <span class="step-badge">2</span>
+          </div>
+          <p class="card-description">Create a payment tracking record. This does NOT charge anyone yet.</p>
+          
+          <div class="form-group">
+            <label class="form-label" for="provider">Payment Provider</label>
+            <select class="form-select" id="provider">
+              <option value="PAYPAL_SANDBOX">PayPal Sandbox</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="attempt-select">Current Attempts</label>
+            <select class="form-select" id="attempt-select">
+              <option value="">No attempts yet</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="create-attempt" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Create Attempt
+            </button>
+          </div>
+          <div id="attempt-status" class="alert hidden" role="status"></div>
+        </div>
+      </div>
+    </div>
 
-        orderLabel.className = workflows.length ? "muted small" : "empty";
-        orderLabel.textContent = `${workflows.length} workflow${workflows.length !== 1 ? "s" : ""} for this order`;
+    <!-- Tab: Timeline -->
+    <div id="tab-timeline" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Payment Timeline
+          </h3>
+          <span id="timeline-label" class="badge badge-secondary">No order selected</span>
+        </div>
+        <p class="card-description">View all payment events in chronological order for the selected order.</p>
+        
+        <div id="timeline" class="timeline empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <p>Select an order from Step 1 to view its timeline</p>
+        </div>
+      </div>
+    </div>
 
-        if (!workflows.length) {
-          state.workflowId = "";
-          state.workflowStatus = "";
-          state.workflowSteps = [];
-          state.workflowStepCount = 0;
-          state.workflowResult = "";
-          state.workflowRecommendation = "";
-          $("workflow-status").className = "status muted";
-          $("workflow-status").textContent = "No workflow has been run for this order yet.";
-          $("workflow-details").style.display = "none";
-          $("start-workflow").disabled = false;
-          $("refresh-workflow").style.display = "none";
-          return;
-        }
+    <!-- Tab 3-4: PayPal Actions -->
+    <div id="tab-paypal" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+              <line x1="1" y1="10" x2="23" y2="10"></line>
+            </svg>
+            PayPal Sandbox Actions
+          </h3>
+          <div class="btn-group">
+            <span class="step-badge">3</span>
+            <span class="step-badge">4</span>
+          </div>
+        </div>
+        <p class="card-description">
+          <strong>Step 3:</strong> Create a PayPal order to get an approval link.<br>
+          <strong>Step 4:</strong> After approving in PayPal, capture the payment here.
+        </p>
+        
+        <div class="btn-group mt-4">
+          <button type="button" id="paypal-order" class="btn btn-warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            Step 3: Create Sandbox Order
+          </button>
+          <button type="button" id="paypal-capture" class="btn btn-danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            Step 4: Capture Payment
+          </button>
+        </div>
+        
+        <div id="paypal-status" class="alert hidden" role="status"></div>
+        <div id="approval-link" class="approval-link hidden"></div>
+      </div>
+    </div>
 
-        // Prefer the newest timestamp when supplied; otherwise use the last item.
-        const latest = [...workflows].sort((a, b) => {
-          const dateA = Date.parse(a.startedAt || a.createdAt || a.completedAt || "") || 0;
-          const dateB = Date.parse(b.startedAt || b.createdAt || b.completedAt || "") || 0;
-          return dateA - dateB;
-        }).at(-1);
+    <!-- Tab 5: Investigation -->
+    <div id="tab-investigation" class="tab-panel" role="tabpanel">
+      <div class="grid grid-auto-fit-lg">
+        <!-- Payment Autopsy Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              Payment Autopsy
+            </h3>
+            <span class="step-badge">5</span>
+          </div>
+          <p class="card-description">Run deterministic investigation rules to analyze payment evidence. No payment actions are executed.</p>
+          
+          <div class="btn-group mb-4">
+            <button type="button" id="run-investigation" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Run Investigation
+            </button>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="investigation-select">Previous Investigations</label>
+            <select class="form-select" id="investigation-select">
+              <option value="">No investigations yet</option>
+            </select>
+          </div>
+          
+          <div id="investigation-result" class="investigation-result empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <p>Run an investigation to see results</p>
+          </div>
+          
+          <div class="btn-group mt-4">
+            <button type="button" id="explain" class="btn btn-secondary" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              Explain Decision
+            </button>
+          </div>
+          <div id="explanation" class="explanation-box hidden"></div>
+        </div>
 
-        if (!latest?.id) {
-          throw new Error("Workflow history did not include a workflow ID.");
-        }
+        <!-- Investigation History Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              Investigation History
+            </h3>
+            <span id="history-label" class="badge badge-secondary">No history</span>
+          </div>
+          <p class="card-description">Audit trail of investigation decisions and state changes.</p>
+          
+          <div id="history" class="history-list empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <p>Select an investigation to view history</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-        state.workflowId = latest.id;
-        const detail = await api(`/api/agent/workflows/${encodeURIComponent(latest.id)}`);
-        applyWorkflow(detail);
-        $("refresh-workflow").style.display = "inline-block";
-      } catch (error) {
-        orderLabel.className = "empty";
-        orderLabel.textContent = `Could not load workflow history: ${error.message}`;
-        $("workflow-status").className = "status error";
-        $("workflow-status").textContent = "Workflow status could not be loaded. Use Refresh Workflow to retry.";
-        $("start-workflow").disabled = !state.orderId;
-      }
-    }
+    <!-- Tab 6: AI Workflow -->
+    <div id="tab-workflow" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 1v6m0 6v6"></path>
+              <path d="m21 12-6 0m-6 0-6 0"></path>
+            </svg>
+            Agentic AI Workflow
+          </h3>
+          <div class="btn-group">
+            <span class="step-badge">6</span>
+            <span class="badge badge-info">
+              <span class="badge-dot"></span>
+              Groq Powered
+            </span>
+          </div>
+        </div>
+        <p class="card-description">
+          Run the AI agent to analyze the payment situation and get intelligent recommendations. 
+          The agent uses read-only diagnostic tools and makes <strong>advisory recommendations only</strong> — no payment actions are executed.
+        </p>
+        
+        <div id="workflow-order-select" class="workflow-panel empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <p>Complete Steps 1-5 first, then select an order to run AI analysis</p>
+        </div>
+        
+        <div class="btn-group mt-4">
+          <button type="button" id="start-workflow" class="btn btn-primary" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Start Agent Workflow
+          </button>
+          <button type="button" id="refresh-workflow" class="btn btn-secondary" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Refresh
+          </button>
+        </div>
+        
+        <div id="workflow-status" class="alert hidden" role="status"></div>
+        <div id="workflow-details" class="workflow-panel" style="display: none;"></div>
+      </div>
+    </div>
+  </main>
 
-    $("start-workflow").addEventListener("click", startAgentWorkflow);
-    $("refresh-workflow").addEventListener("click", refreshWorkflow);
-    loadOrders().catch((error) => {
-      $("order-select").innerHTML = '<option value="">Orders unavailable</option>';
-      $("order-summary").className = "empty"; $("order-summary").textContent = `Could not load orders: ${error.message}`;
-    });
-  })();
-</script>
+  <!-- Footer -->
+  <footer class="footer">
+    <p><strong>RetryGuard AI</strong> — Payment Investigation & Recovery Platform</p>
+    <p>Demo interface only. Sandbox credentials remain server-side. No real payments are processed.</p>
+    <p class="mt-2">
+      <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a> · 
+      <a href="#" onclick="alert('API documentation coming soon!')">API Docs</a> · 
+      Version 2.0.0
+    </p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
