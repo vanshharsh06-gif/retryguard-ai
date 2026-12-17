@@ -18,6 +18,8 @@ All notable changes to this project are documented here.
 - **Removed hardcoded `enabled: false` in production config** — Both `application.yaml` and `application-prod.yaml` now bind `agent.enabled` and `scheduler-enabled` to `RETRYGUARD_AI_AGENT_ENABLED` / `RETRYGUARD_AI_AGENT_SCHEDULER_ENABLED` environment variables. (application.yaml:37-38, application-prod.yaml:38-39)
 - **Removed `GROQ_NOT_CONFIGURED` guard from `AgentWorkflowService`** — Tests stub `enabled=true` but not `groq()`; guard caused 13 test failures. `GroqAgentProvider` already returns `PROVIDER_UNAVAILABLE` with clear message. (AgentWorkflowService:120-127)
 - **Added startup logging** — `@PostConstruct` logs resolved agent config: `enabled`, `groqConfigured`, `model`. (AgentWorkflowService:84-93)
+- **Fixed transaction boundaries in `AgentWorkflowService.runWorkflow()`** — RUNNING workflow is persisted and committed via `AgentWorkflowPersistenceService.persistRunning()` before the Groq HTTP call. Groq execution runs without an active database transaction. Workflow results, steps, and ERROR status are persisted using separate short transactions via `AgentWorkflowPersistenceService`. ERROR persistence uses `@Transactional(propagation = Propagation.REQUIRES_NEW)` through the separate Spring-managed bean so self-invocation cannot bypass the transactional proxy.
+- **Enhanced `persistResults()` method** — Workflow steps are now persisted BEFORE the workflow status is set to COMPLETED, ensuring a step persistence failure cannot leave a misleading COMPLETED workflow. Step persistence failures result in ERROR status being persisted independently.
 
 ### Deterministic Explanation (Gemini Removal)
 - **Deleted 9 Gemini/provider-abstraction files:**

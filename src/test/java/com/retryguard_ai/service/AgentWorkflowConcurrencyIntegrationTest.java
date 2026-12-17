@@ -173,4 +173,118 @@ class AgentWorkflowConcurrencyIntegrationTest {
         long runningCount = workflowRepository.countRunningByOrderId(orderId);
         assertThat(runningCount).isEqualTo(1);
     }
+
+    @Test
+    void concurrentRequestsCannotCreateMultipleRunningWorkflows() throws Exception {
+        // This test verifies that the PostgreSQL partial unique index
+        // prevents two simultaneous RUNNING workflows for the same order.
+        // We use a latch to simulate true concurrency.
+
+        MerchantOrder order = orderRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("No order in setUp"));
+        UUID orderId = order.getId();
+
+        // First, ensure no existing RUNNING workflow
+        workflowRepository.deleteAllByOrderId(orderId);
+
+        final CountDownLatch latch = new CountDownLatch(2);
+        final AtomicInteger successCount = new AtomicInteger(0);
+        final AtomicInteger exceptionCount = new AtomicInteger(0);
+
+        // Submit two simultaneous requests to create RUNNING workflows
+        Thread thread1 = new Thread(() -> {
+            try {
+                workflowService.runWorkflow(orderId);
+                successCount.incrementAndGet();
+            } catch (Exception e) {
+                exceptionCount.incrementAndGet();
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        Thread thread2 = new Thread(() -> {
+            try {
+                workflowService.runWorkflow(orderId);
+                successCount.incrementAndGet();
+            } catch (Exception e) {
+                exceptionCount.incrementAndGet();
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        thread1.start();
+        thread2.start();
+
+        // Wait for both threads to complete
+        boolean completed = latch.await(30, TimeUnit.SECONDS);
+        assertThat(completed).describedAs("Both threads should complete within 30 seconds").isTrue();
+
+        // Only one should have successfully created a RUNNING workflow
+        long runningCount = workflowRepository.countRunningByOrderId(orderId);
+        assertThat(runningCount).describedAs(
+                "Only one RUNNING workflow should be allowed per order").isEqualTo(1);
+
+        // Total workflow records should be 2 (one RUNNING + one with conflict response)
+        long totalCount = workflowRepository.findByOrderIdOrderByStartedAtDesc(orderId).size();
+        assertThat(totalCount).describedAs("Total workflow records should be 2").isEqualTo(2);
+
+        // The other request should have received a conflict response (SKIPPED)
+        assertThat(exceptionCount.get() + successCount.get()).isEqualTo(2);
+    }
+
+    @Test
+    void differentOrdersCanHaveSimultaneousRunningWorkflows() {
+        // Two different orders should be able to have RUNNING workflows simultaneously
+        MerchantOrder order1 = new MerchantOrder();
+        order1.setMerchantOrderReference("test-order-" + UUID.randomUUID());
+        order1.setAmount(java.math.BigDecimal.valueOf(100.00));
+        order1.setCurrency("USD");
+        order1.setOrderStatus(MerchantOrder.OrderStatus.CREATED);
+        orderRepository.saveAndFlush(order1);
+
+        MerchantOrder order2 = new MerchantOrder();
+        order2.setMerchantOrderReference("test-order-" + UUID.randomUUID());
+        order2.setAmount(java.math.BigDecimal.valueOf(200.00));
+        order2.setCurrency("USD");
+        order2.setOrderStatus(MerchantOrder.OrderStatus.CREATED);
+        orderRepository.saveAndFlush(order2);
+
+        // Both workflows should be allowed
+        workflowService.runWorkflow(order1.getId());
+        workflowService.runWorkflow(order2.getId());
+
+        long count1 = workflowRepository.countRunningByOrderId(order1.getId());
+        long count2 = workflowRepository.countRunningByOrderId(order2.getId());
+
+        // Both should have at most one RUNNING workflow
+        assertThat(count1).describedAs("Order 1 should have at most one RUNNING workflow").isEqualTo(1);
+        assertThat(count2).describedAs("Order 2 should have at most one RUNNING workflow").isEqualTo(1);
+    }
+
+    @Test
+    void newWorkflowAllowedAfterPreviousReachesTerminalStatus() {
+        MerchantOrder order = orderRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("No order in setUp"));
+        UUID orderId = order.getId();
+
+        // First workflow - agent disabled, reaches SKIPPED (terminal)
+        workflowService.runWorkflow(orderId);
+
+        // Verify no RUNNING workflow exists
+        Optional<AgentWorkflow> runningWorkflow = workflowRepository.findRunningByOrderId(orderId);
+        assertThat(runningWorkflow).isEmpty();
+
+        // Second workflow should be allowed since previous is terminal
+        workflowService.runWorkflow(orderId);
+
+        // Both are SKIPPED (terminal), no RUNNING
+        long runningCount = workflowRepository.countRunningByOrderId(orderId);
+        assertThat(runningCount).isEqualTo(0);
+
+        // Total records should be 2
+        long totalCount = workflowRepository.findByOrderIdOrderByStartedAtDesc(orderId).size();
+        assertThat(totalCount).isEqualTo(2);
+    }
 }

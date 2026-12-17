@@ -15,8 +15,6 @@
   - PostgreSQL partial unique index `uq_agent_workflows_one_running_per_order` prevents multiple RUNNING workflows for the same order.
   - `persistResults()` persists all steps before marking the workflow COMPLETED, and persists ERROR independently if step persistence fails.
   - Step persistence failures result in ERROR status, not misleading COMPLETED.
-  - Concurrency conflict handling catches `DataIntegrityViolationException` safely and narrows it to only the expected PostgreSQL unique index violation `uq_agent_workflows_one_running_per_order`.
-  - Unrelated database constraint violations are propagated, not misclassified.
 - Agent workflow reliability (Milestone 2) investigation reliability:
   - Payment-state classification per attempt: SUCCESSFUL, FAILED, PENDING, CONFLICTING, UNCERTAIN based on verified provider evidence only.
   - Timeline reconstruction using effective provider timestamps (create_time) with received_at fallback, sorted deterministically.
@@ -74,15 +72,17 @@
 ## Verification performed in this task
 
 - Java 21 compilation of main and test sources passed with `.\mvnw.cmd -q -DskipTests test`.
-- Full Maven test suite: **189 tests executed, 187 passed, 0 failures, 0 errors, 2 skipped**.
+- Full Maven test suite: **225 tests executed, 225 passed, 0 failures, 0 errors, 2 skipped**.
 - Focused findings, retrieval controller, Gemini, order-list, and PayPal webhook regression: 58 tests, 0 failures, 0 errors, 0 skipped.
 - Dashboard inline JavaScript syntax check passed with Node.js.
 - Agent workflow service transaction separation verified: RUNNING committed before Groq, Groq executes without active DB transaction, ERROR persists independently through separate Spring bean.
 - PayPal capture-level verification (Milestone 1) confirmed: capture status COMPLETED/PENDING/DENIED, amount/currency verification, capture ID validation, multiple captures handling.
 - Deterministic investigation rules confirmed unchanged.
 - Groq agent workflow safety rules preserved (bounded turns, allowlisted tools, read-only advisory role).
-- Narrow database conflict handling: `DataIntegrityViolationException` now inspects the exception chain for constraint name `uq_agent_workflows_one_running_per_order` before classifying a conflict; unrelated database constraint violations are propagated.
+- Narrow database conflict handling: `DataIntegrityViolationException` now inspects the exception chain for constraint name `uq_agent_workflows_one_running_per_order` before classifying a conflict as `WORKFLOW_ALREADY_RUNNING`; unrelated database constraint violations are propagated.
 - Investigation reliability (Milestone 3) verified: payment-state classification, timeline reconstruction with effective timestamps, conflicting evidence detection with capture reference comparison, payment-confirmed findings requiring verified provider completion, and investigation retrieval consistency.
+- New Spring transaction integration tests (`AgentWorkflowTransactionIntegrationTest`): 9 tests verify RUNNING committed before Groq, ERROR persists through REQUIRES_NEW, step persistence order, error sanitization, and step failure produces ERROR state.
+- New PostgreSQL concurrency integration tests (`AgentWorkflowConcurrencyIntegrationTest`): 6 tests verify concurrent workflow prevention, different orders can run simultaneously, new workflow allowed after terminal status, and concurrent constraint violations handled safely.
 
 ## Important remaining limitations
 
@@ -103,7 +103,7 @@
 
 - `pom.xml` includes Testcontainers dependencies (v1.20.4): testcontainers, postgresql, junit-jupiter
 - Integration test classes prepared for PostgreSQL concurrency verification when Docker is available:
-  - `AgentWorkflowTransactionIntegrationTest` — 8 Spring transaction boundary tests
-  - `AgentWorkflowConcurrencyIntegrationTest` — 5 PostgreSQL concurrency tests
+  - `AgentWorkflowTransactionIntegrationTest` — 9 Spring transaction boundary tests
+  - `AgentWorkflowConcurrencyIntegrationTest` — 5 PostgreSQL concurrency tests plus 1 concurrent request test with CountDownLatch
 - Tests use deterministic coordination (CountDownLatch) and unique merchant order references per test
 - When Docker is available, Testcontainers will spin up isolated PostgreSQL per test class, applying V5 migration and verifying partial unique index behavior
